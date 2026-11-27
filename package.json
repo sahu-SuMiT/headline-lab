@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
-    "simulate": "node scripts/simulate.js"
+    "simulate": "node scripts/simulate.js",
+    "analyze": "node scripts/analyze.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Pricing headline A/B test run with Flagsmith Experimentation",
   "type": "module",
   "dependencies": {
     "@flagsmith/nodejs": "^9.5.0",

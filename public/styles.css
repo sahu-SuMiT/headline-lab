@@ -18,5 +18,6 @@ main { max-width: 960px; margin: 0 auto; padding: 24px; }
 .price span { font-size: 15px; font-weight: 400; color: var(--muted); }
 .plan ul { padding-left: 18px; color: var(--muted); line-height: 1.8; }
 .cta { width: 100%; padding: 12px; border-radius: 10px; border: 0; font-size: 16px; font-weight: 600; background: var(--accent); color: #fff; cursor: pointer; }
-.cta.secondary { background: #e9ecf5; color: var(--muted); cursor: not-allowed; }
+.cta.secondary { background: #e9ecf5; color: var(--ink, #1f2937); }
+.cta.secondary:hover { background: #dde2ef; }
 .thanks { text-align: center; font-size: 18px; margin-top: 32px; }

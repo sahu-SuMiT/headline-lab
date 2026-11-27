@@ -1,9 +1,16 @@
 // Flagsmith wrapper: one place that decides which headline a visitor sees
-// and records the conversion event the experiment is measured on.
+// and records the events the experiment is measured on.
 import { Flagsmith, DefaultFlag } from '@flagsmith/nodejs';
 
-export const FLAG_NAME = 'pricing_headline';
-export const METRIC_EVENT = 'free_plan_click';
+// FLAG_NAME can be overridden so the same app can run the A/A check on a separate,
+// identical flag (pricing_headline_aa) without touching the real experiment.
+export const FLAG_NAME = process.env.FLAG_NAME || 'pricing_headline';
+
+// Event names must match the metrics' event names in Flagsmith.
+export const EVENTS = {
+  freePlanClick: 'free_plan_click', // primary metric: did the headline get more free signups?
+  teamPlanInterest: 'team_plan_interest', // guardrail: did it pull people away from the paid plan?
+};
 
 // Shown if Flagsmith is unreachable or the flag is missing, so the page never breaks.
 export const CONTROL_HEADLINE = 'Start free';
@@ -38,14 +45,15 @@ function demoBucket(visitorId) {
 /**
  * Returns { headline, variant, inExperiment } for this visitor.
  * getExperimentFlag evaluates the flag AND records the exposure in one call.
+ * Traits (e.g. { device: 'mobile' }) are stored on the identity and sent with the exposure.
  */
-export async function getHeadline(visitorId) {
+export async function getHeadline(visitorId, traits = {}) {
   if (demoMode) {
     const variant = demoBucket(visitorId);
     return { headline: DEMO_VARIANTS[variant], variant, inExperiment: false };
   }
   try {
-    const flag = await flagsmith.getExperimentFlag(FLAG_NAME, visitorId);
+    const flag = await flagsmith.getExperimentFlag(FLAG_NAME, visitorId, traits);
     return {
       headline: (flag.enabled && flag.value) || CONTROL_HEADLINE,
       variant: flag.variant ?? 'control',
@@ -57,10 +65,10 @@ export async function getHeadline(visitorId) {
   }
 }
 
-/** Records the success metric. The name must match the metric's event name in Flagsmith. */
-export function trackFreePlanClick(visitorId) {
+/** Records a metric event for this visitor. */
+export function trackEvent(eventName, visitorId, traits = {}) {
   if (demoMode) return;
-  flagsmith.trackEvent(METRIC_EVENT, { identifier: visitorId });
+  flagsmith.trackEvent(eventName, { identifier: visitorId, traits });
 }
 
 /** Flush buffered events (sent in batches every ~10 s) before the process exits. */

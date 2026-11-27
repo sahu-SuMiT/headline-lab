@@ -36,11 +36,12 @@ export function renderPricingPage({ headline, variant, demoMode }) {
         <h2>Team</h2>
         <p class="price">$8<span>/user/month</span></p>
         <ul><li>Unlimited teammates</li><li>Calendar sync</li><li>Priority support</li></ul>
-        <button class="cta secondary" disabled>Coming soon</button>
+        <button id="team-cta" class="cta secondary">Coming soon · Notify me</button>
       </article>
     </section>
 
     <p id="thanks" class="thanks" hidden>🎉 You're in! (This is a demo, so no account was created.)</p>
+    <p id="team-thanks" class="thanks" hidden>👍 Thanks, we'll let you know when Team launches. (Demo: nothing was saved.)</p>
   </main>
 
   <script src="/app.js"></script>

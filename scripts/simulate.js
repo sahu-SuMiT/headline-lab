@@ -1,64 +1,130 @@
-// Traffic simulator. It sends simulated visitors through the REAL running app,
-// so every exposure and every conversion goes through the same Flagsmith code path
-// a real visitor would use. The hackathon rules allow simulated traffic.
+// Behaviour simulator, built to test the experimentation pipeline end to end.
 //
-// The click rates below are ASSUMPTIONS that stand in for human behaviour. They are
-// printed at the start of each run and stated in the README, so the results are
-// never presented as real user data.
+// It sends simulated visitors through the REAL running app, so every exposure and
+// every conversion takes the same Flagsmith code path a real visitor would.
+// The hackathon rules allow simulated traffic.
 //
-// Usage: node scripts/simulate.js [visitors] [baseUrl]
-//   CONTROL_RATE=0.10 VARIANT_RATE=0.13 node scripts/simulate.js 2000
+// The click rates below are a KNOWN, PLANTED effect, written down before the run.
+// The experiment's job is to recover them: if Flagsmith's measured rates match the
+// planted ones, the pipeline (bucketing, exposures, events, analysis) works.
+// Results from this simulator are never presented as real user behaviour.
+//
+// Usage:
+//   node scripts/simulate.js <visitors> [--minutes N] [--aa] [--url http://localhost:3000]
+//     --minutes N  spread the visits evenly over N minutes (default 0 = as fast as possible)
+//     --aa         A/A mode: every variant behaves exactly like control (expect no winner)
 
-const visitors = Number(process.argv[2]) || 1000;
-const baseUrl = process.argv[3] || process.env.BASE_URL || 'http://localhost:3000';
-const rates = {
-  control: Number(process.env.CONTROL_RATE ?? 0.1),
-  default: Number(process.env.VARIANT_RATE ?? 0.13), // any non-control variant
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i === -1 ? fallback : args[i + 1];
 };
-const CONCURRENCY = 20;
-const runId = Date.now().toString(36);
+const visitors = Number(args.find((a) => /^\d+$/.test(a))) || 1000;
+const minutes = Number(opt('minutes', 0));
+const aaMode = args.includes('--aa');
+const baseUrl = opt('url', process.env.BASE_URL || 'http://localhost:3000');
 
-const tally = {}; // variant -> { visitors, clicks }
+const MOBILE_SHARE = 0.6;
+
+// Planted true rates: P(click) per device and variant.
+const PLANTED = {
+  mobile: {
+    control: { free: 0.08, team: 0.015 },
+    reassurance: { free: 0.12, team: 0.015 }, // big lift on mobile, no guardrail harm
+  },
+  desktop: {
+    control: { free: 0.12, team: 0.05 },
+    reassurance: { free: 0.13, team: 0.035 }, // tiny lift on desktop, pulls people off the paid plan
+  },
+};
+
+const USER_AGENTS = {
+  mobile: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148 HeadlineLabSim',
+  desktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) HeadlineLabSim',
+};
+
+function ratesFor(device, variant) {
+  if (aaMode || !PLANTED[device][variant]) return PLANTED[device].control;
+  return PLANTED[device][variant];
+}
+
+const runId = `${aaMode ? 'aa' : 'ab'}${Date.now().toString(36)}`;
+const tally = {}; // `${variant}|${device}` -> { visitors, free, team }
 
 async function visit(i) {
   const id = `sim_${runId}_${i}`;
-  const page = await fetch(`${baseUrl}/?visitor=${encodeURIComponent(id)}`);
+  const device = Math.random() < MOBILE_SHARE ? 'mobile' : 'desktop';
+  const q = `visitor=${encodeURIComponent(id)}&device=${device}`;
+  const headers = { 'user-agent': USER_AGENTS[device] };
+
+  const page = await fetch(`${baseUrl}/?${q}`, { headers });
   await page.text();
   const variant = page.headers.get('x-variant') || 'unknown';
-  const t = (tally[variant] ??= { visitors: 0, clicks: 0 });
+  const t = (tally[`${variant}|${device}`] ??= { visitors: 0, free: 0, team: 0 });
   t.visitors++;
 
-  const rate = variant === 'control' ? rates.control : rates.default;
-  if (Math.random() < rate) {
-    await fetch(`${baseUrl}/api/free-plan-click?visitor=${encodeURIComponent(id)}`, { method: 'POST' });
-    t.clicks++;
+  const r = ratesFor(device, variant);
+  if (Math.random() < r.free) {
+    await fetch(`${baseUrl}/api/free-plan-click?${q}`, { method: 'POST', headers });
+    t.free++;
+  }
+  if (Math.random() < r.team) {
+    await fetch(`${baseUrl}/api/team-plan-interest?${q}`, { method: 'POST', headers });
+    t.team++;
   }
 }
 
-async function main() {
-  console.log(`Simulating ${visitors} visitors against ${baseUrl}`);
-  console.log(`Assumed click rates: control ${rates.control}, other variants ${rates.default}\n`);
-  let next = 0;
-  let done = 0;
-  const worker = async () => {
-    while (next < visitors) {
-      const i = next++;
-      try {
-        await visit(i);
-      } catch (err) {
-        console.error(`visitor ${i} failed: ${err.message}`);
-      }
-      if (++done % 100 === 0) process.stdout.write(`  ${done}/${visitors}\r`);
-    }
-  };
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pct = (n, d) => (d ? ((100 * n) / d).toFixed(1) + '%' : '-');
 
-  console.log('\nLocal tally (the source of truth is the Flagsmith experiment page):');
-  for (const [variant, t] of Object.entries(tally)) {
-    const pct = t.visitors ? ((100 * t.clicks) / t.visitors).toFixed(1) : '0.0';
-    console.log(`  ${variant.padEnd(14)} visitors ${String(t.visitors).padStart(5)}  clicks ${String(t.clicks).padStart(4)}  rate ${pct}%`);
+async function main() {
+  console.log(`Run ${runId}: ${visitors} visitors against ${baseUrl}${minutes ? ` over ${minutes} min` : ''}`);
+  console.log(aaMode ? 'A/A MODE: all variants use control rates (expect no difference).' : 'Planted true rates (free / team):');
+  for (const [device, byVariant] of Object.entries(PLANTED)) {
+    for (const [variant, r] of Object.entries(byVariant)) {
+      if (aaMode && variant !== 'control') continue;
+      console.log(`  ${device.padEnd(8)} ${variant.padEnd(12)} free ${r.free}  team ${r.team}`);
+    }
   }
-  console.log('\nEvents are batched by the server every ~10 s. Wait a moment, then press "Refresh results" in Flagsmith.');
+  console.log(`Device mix: ${MOBILE_SHARE * 100}% mobile\n`);
+
+  const gap = minutes ? (minutes * 60_000) / visitors : 0;
+  const start = Date.now();
+  const inFlight = new Set();
+  let done = 0;
+  let failed = 0;
+
+  for (let i = 0; i < visitors; i++) {
+    if (gap) {
+      const wait = start + i * gap - Date.now();
+      if (wait > 0) await sleep(wait);
+    }
+    while (inFlight.size >= 20) await Promise.race(inFlight);
+    const p = visit(i)
+      .catch((err) => {
+        failed++;
+        console.error(`visitor ${i} failed: ${err.message}`);
+      })
+      .finally(() => {
+        inFlight.delete(p);
+        if (++done % 250 === 0) console.log(`  ${done}/${visitors}`);
+      });
+    inFlight.add(p);
+  }
+  await Promise.all(inFlight);
+
+  console.log(`\nLocal tally for run ${runId} (Flagsmith's experiment page is the source of truth):`);
+  console.log('  variant       device    visitors  free click   team interest');
+  for (const key of Object.keys(tally).sort()) {
+    const [variant, device] = key.split('|');
+    const t = tally[key];
+    console.log(
+      `  ${variant.padEnd(13)} ${device.padEnd(9)} ${String(t.visitors).padStart(8)}  ${pct(t.free, t.visitors).padStart(10)}   ${pct(t.team, t.visitors).padStart(13)}`,
+    );
+  }
+  if (failed) console.log(`\n${failed} visitors failed.`);
+  console.log(`\nPer-device analysis: npm run analyze -- --run ${runId}`);
+  console.log('Events reach Flagsmith in ~10 s batches; then press "Refresh" on the experiment page.');
 }
 
 main();
