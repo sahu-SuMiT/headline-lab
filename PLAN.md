@@ -24,11 +24,22 @@
 - **Flagsmith limitation found:** an experiment takes exactly ONE metric (the wizard shows "Measurement (1 metric)"). So Flagsmith judges the primary metric; the guardrail and the per-device split come from `analyze.js` on the app's own log. Say this openly in the README (it's also useful product feedback).
 - **A/A check, experiment 1607** (flag `pricing_headline_aa`, both "Start free"), run `aamx03u9hn`, 4,000 visitors. Flagsmith: 1,988 vs 2,012, 8.8% vs 8.9%, 58% "chance to be best", which matches our log exactly. Flagsmith's banner still said "Winner Probability Confirmed… consider rolling out" at 58%, which is a coin flip, so don't trust banners; use a pre-registered rule. In our analysis, 2 of 12 comparisons were "significant" by chance, so we **pre-registered 2 decisive tests at p < 0.025 (Bonferroni)**: free click (all) and team interest (desktop). Under that rule the A/A passes (guardrail p = 0.028, close). Saved: `docs/aa-results.jpg`, `docs/aa-analysis.md`. Experiment completed, flag turned off.
 - **Final experiment created and running:** "Pricing headline reassurance (final, 15k)" on `pricing_headline`, 50/50, primary metric Free plan click; hypothesis contains the stopping rule and the decision rule.
-- **Final run started:** run `abmx03yp2x`, 15,000 visitors over 150 min (~10:00 → 12:30 IST Sat). Output in `data/final-run.log`.
+- **Final run started:** run `abmx03yp2x`, 15,000 visitors over 150 min (started 1:18 PM IST Sat → ends ~3:50 PM IST). Output in `data/final-run.log`.
 
 **Decision rule (pre-registered):** ship to everyone only if free_plan_click rises AND desktop team_plan_interest does not fall (each p < 0.025). Expected given the planted effect: the guardrail fails, so **don't ship globally**. The mobile lift is exploratory, which makes it the candidate for the next test (mobile-only rollout / confirmation), and desktop needs a different headline.
 
-**Next:** when the run ends, refresh Flagsmith → screenshot `docs/final-results.jpg` → `npm run analyze -- --run abmx03yp2x > docs/final-analysis.md` → rewrite README → video script.
+**Sat afternoon (done): final results, experiment 1608, run `abmx03yp2x`.**
+- Flagsmith: 7,484 vs 7,516 visitors, 9.6% vs 13.2% free click, +38.0% relative lift, >99% chance to be best. This matches our log exactly. Banner: "Consider rolling out reassurance to all users." Screenshots: `docs/final-banner.jpg`, `docs/final-results.jpg`.
+- `docs/final-analysis.md` (pre-registered tests):
+  - Primary, free click (all): +3.6 pts [+2.6, +4.6], p < 0.001. **PASS**
+  - Guardrail, desktop team interest: 5.3% → 3.0%, −2.3 pts [−3.3, −1.3], p < 0.001. **FAIL**
+  - Exploratory: mobile free click +4.9 pts; desktop free click +1.6 pts (p = 0.059); mobile team interest flat.
+- Planted vs measured: mobile free 8→12% vs 7.9→12.8%; desktop free 12→13% vs 12.1→13.7%; desktop team 5→3.5% vs 5.3→3.0%. The pipeline recovered the planted effect.
+- **Decision under the pre-registered rule: do NOT ship globally**, even though Flagsmith's banner recommends it. Experiment 1608 completed with **"Roll out control"**: everyone sees "Start free". Checked: 6 new visitors all got control. Screenshot `docs/final-completed.jpg`. Next test: reassurance headline for mobile only.
+
+**README rewritten (done):** story-first headline, decision rule, Flagsmith usage, single-metric limitation, pilot → sample size → A/A → results → decision, planted vs measured, setup, product feedback.
+
+**Next:** video script → commit and push.
 
 ## Steps
 
