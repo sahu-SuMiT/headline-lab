@@ -1,6 +1,6 @@
 # Headline Lab: when the dashboard says "ship it" and the data says "not yet"
 
-**Toggle Wars, Track 01: Test Something Real**
+**Toggle Wars, Track 01: Test Something Real** · **[▶ Watch the 3-minute demo](https://youtu.be/VO-wqLOf6mg)**
 
 Headline Lab is a pricing page for a fictional team-task app, **Taskloop**. It runs one A/B test end to end with Flagsmith Experimentation: a written hypothesis, two headlines behind a flag, metrics built from app events, a sample size worked out in advance, and a decision rule fixed before the data came in.
 

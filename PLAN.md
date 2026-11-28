@@ -45,7 +45,9 @@
 
 **Tour video built (done):** `video/headline-lab-tour.mp4`, 2:53, real navigation of the app, Flagsmith and GitHub with a moving cursor (`node video/login.mjs` once, then `node video/tour.mjs`). Preferred over the slide version.
 
-**Next (user):** watch the video, upload as unlisted, submit by 2 PM IST Sun, star Flagsmith on GitHub.
+**Video uploaded (done):** https://youtu.be/VO-wqLOf6mg (unlisted, plays signed out), linked at the top of the README.
+
+**Next (user):** submit by 2 PM IST Sun, star Flagsmith on GitHub.
 
 ## Steps
 
