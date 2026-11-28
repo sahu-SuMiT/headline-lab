@@ -15,6 +15,21 @@
 - Local git: 1 commit. No GitHub repo yet. `gh` CLI is not installed, so create the repo in the browser.
 - **Approvals given:** end experiment 1472, create a public GitHub repo.
 
+## Progress log
+
+**Fri night (done):** pilot 1472 ended (control rolled out), screenshot in `docs/pilot-results.jpg`. Team "Notify me" + `team_plan_interest`, device trait + local log (`data/events.jsonl`), planted-effect simulator, `analyze.js`. Repo: https://github.com/sahu-SuMiT/headline-lab
+
+**Sat morning (done):**
+- Metric "Team plan interest" created in Flagsmith.
+- **Flagsmith limitation found:** an experiment takes exactly ONE metric (the wizard shows "Measurement (1 metric)"). So Flagsmith judges the primary metric; the guardrail and the per-device split come from `analyze.js` on the app's own log. Say this openly in the README (it's also useful product feedback).
+- **A/A check, experiment 1607** (flag `pricing_headline_aa`, both "Start free"), run `aamx03u9hn`, 4,000 visitors. Flagsmith: 1,988 vs 2,012, 8.8% vs 8.9%, 58% "chance to be best", which matches our log exactly. Flagsmith's banner still said "Winner Probability Confirmed… consider rolling out" at 58%, which is a coin flip, so don't trust banners; use a pre-registered rule. In our analysis, 2 of 12 comparisons were "significant" by chance, so we **pre-registered 2 decisive tests at p < 0.025 (Bonferroni)**: free click (all) and team interest (desktop). Under that rule the A/A passes (guardrail p = 0.028, close). Saved: `docs/aa-results.jpg`, `docs/aa-analysis.md`. Experiment completed, flag turned off.
+- **Final experiment created and running:** "Pricing headline reassurance (final, 15k)" on `pricing_headline`, 50/50, primary metric Free plan click; hypothesis contains the stopping rule and the decision rule.
+- **Final run started:** run `abmx03yp2x`, 15,000 visitors over 150 min (~10:00 → 12:30 IST Sat). Output in `data/final-run.log`.
+
+**Decision rule (pre-registered):** ship to everyone only if free_plan_click rises AND desktop team_plan_interest does not fall (each p < 0.025). Expected given the planted effect: the guardrail fails, so **don't ship globally**. The mobile lift is exploratory, which makes it the candidate for the next test (mobile-only rollout / confirmation), and desktop needs a different headline.
+
+**Next:** when the run ends, refresh Flagsmith → screenshot `docs/final-results.jpg` → `npm run analyze -- --run abmx03yp2x > docs/final-analysis.md` → rewrite README → video script.
+
 ## Steps
 
 ### Fri night

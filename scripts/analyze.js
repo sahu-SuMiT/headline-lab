@@ -87,6 +87,16 @@ if (!treatment) {
   process.exit(0);
 }
 
+// Pre-registered decision questions, fixed before the final run. Only these two decide
+// the outcome, each at alpha = 0.05 / 2 = 0.025 (Bonferroni). Every other row is
+// exploratory: our A/A check showed that with 12 comparisons, ~1 looks "significant"
+// by chance alone.
+const PREREGISTERED = {
+  'free_plan_click|all': 'primary',
+  'team_plan_interest|desktop': 'guardrail',
+};
+const ALPHA = 0.025;
+
 const rows = [];
 for (const event of EVENTS) {
   for (const segment of ['all', 'mobile', 'desktop']) {
@@ -94,7 +104,9 @@ for (const event of EVENTS) {
     const t = counts(segment, treatment, event);
     if (!c.n || !t.n) continue;
     const r = compare(c, t);
+    const role = PREREGISTERED[`${event}|${segment}`] || 'exploratory';
     rows.push({
+      role,
       metric: event,
       segment,
       control: `${fmtPct(r.p1)} (${c.k}/${c.n})`,
@@ -102,7 +114,7 @@ for (const event of EVENTS) {
       'diff (pts)': fmtPts(r.diff),
       '95% CI (pts)': `[${fmtPts(r.lo)}, ${fmtPts(r.hi)}]`,
       'p-value': fmtP(r.p),
-      significant: r.lo > 0 || r.hi < 0 ? 'yes' : 'no',
+      significant: role === 'exploratory' ? (r.p < 0.05 ? '(yes)' : '(no)') : r.p < ALPHA ? 'YES' : 'no',
     });
   }
 }
@@ -112,4 +124,7 @@ const cols = Object.keys(rows[0]);
 console.log(`| ${cols.join(' | ')} |`);
 console.log(`|${cols.map(() => '---').join('|')}|`);
 for (const row of rows) console.log(`| ${cols.map((c) => row[c]).join(' | ')} |`);
-console.log('\n"significant" = the 95% interval for the difference excludes zero.');
+console.log(
+  `\nPrimary and guardrail rows decide the outcome at p < ${ALPHA} (Bonferroni over 2 tests).` +
+    '\nExploratory rows, in brackets, use p < 0.05 and only suggest what to test next.',
+);
