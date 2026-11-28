@@ -39,7 +39,9 @@
 
 **README rewritten (done):** story-first headline, decision rule, Flagsmith usage, single-metric limitation, pilot → sample size → A/A → results → decision, planted vs measured, setup, product feedback.
 
-**Next:** video script → commit and push.
+**Video script (done):** `docs/video-script.md`, about 2:30.
+
+**Next (user):** record the video, upload as unlisted, submit by 2 PM IST Sun, star Flagsmith on GitHub.
 
 ## Steps
 
