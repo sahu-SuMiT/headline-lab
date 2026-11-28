@@ -1,3 +1,11 @@
 node_modules/
 .env
 data/
+video/clips/
+video/check/
+video/contact-sheet.png
+video/.profile/
+video/rec/
+video/frames/
+video/shots/
+video/slides/

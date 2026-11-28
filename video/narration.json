@@ -1,0 +1,14 @@
+[
+  { "id": "01-hook", "text": "Flagsmith told me to roll this headline out to everyone, with over ninety-nine percent confidence. I didn't. This is Headline Lab, and here's why saying no was the right call." },
+  { "id": "02-test", "text": "Taskloop is a pricing page for a team task app. I tested one change: the headline, 'Start free', against, 'Free forever for small teams. No card needed.' The main metric is clicks on the free plan." },
+  { "id": "03-worry", "text": "But I had a worry. Shouting 'free forever' might pull people away from the paid Team plan. So I added a guardrail: on desktop, interest in the Team plan must not drop." },
+  { "id": "04-code", "text": "Flagsmith runs the experiment. One call, get Experiment Flag, picks each visitor's headline and records the exposure, with their device sent as a trait. Every click goes back to Flagsmith with track Event, and Flagsmith joins them per visitor and does the statistics. If Flagsmith is ever unreachable, the page falls back to the control headline." },
+  { "id": "05-pilot", "text": "My first run, with two thousand visitors, was a coin flip: fifty-one to forty-nine. Far too small to see a difference of a few points." },
+  { "id": "06-size", "text": "So I worked out the size properly. The hardest question, a drop in Team plan interest among desktop visitors, needs about fourteen thousand visitors. So I fixed fifteen thousand in advance, to be judged once, at the end." },
+  { "id": "07-aa", "text": "Then an A-A test, with the same headline on both sides. Flagsmith's counts matched my own log exactly, so the pipeline is fair. But Flagsmith still announced a winner at fifty-eight percent, which is a coin flip. So I wrote the decision rule into the hypothesis before the real run: ship only if free clicks rise, and desktop Team interest doesn't fall." },
+  { "id": "08-results", "text": "Fifteen thousand visitors later, free clicks went from nine point six, to thirteen point two percent. A thirty-eight percent lift. Flagsmith says: roll it out." },
+  { "id": "09-guardrail", "text": "But a Flagsmith experiment takes only one metric, so the guardrail comes from my own event log. On desktop, Team plan interest fell from five point three, to three percent. The primary passed. The guardrail failed." },
+  { "id": "10-decision", "text": "So I ended the experiment in Flagsmith with 'Roll out control'. Every visitor now sees 'Start free', and no redeploy was needed." },
+  { "id": "11-honesty", "text": "To be upfront: the traffic is simulated. I planted a known behaviour, a big lift on mobile and a cost on desktop, and the experiment recovered it without knowing it in advance. That's the evidence the pipeline works." },
+  { "id": "12-next", "text": "Next, I'll test the new headline on mobile only, using a Flagsmith segment on the device trait. The code and the full write-up are on GitHub. Thanks for watching." }
+]
